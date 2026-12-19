@@ -1,14 +1,16 @@
 # app.py
-import random
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
 
-EMOJIS = ["🍎", "🚀", "🎧", "🐼", "⚽", "🌈", "🎲", "🦋",
-          "🍕", "🎸", "🐳", "🌻", "🔮", "🏆", "🍩", "🛸"]
+GAMES = {
+    "dodger": "Space Dodger",
+    "catcher": "Orb Catcher",
+    "blitz": "Cube Blitz",
+}
 
 # In-memory leaderboard (resets when the server restarts)
-scores = []
+scores = {game: [] for game in GAMES}
 
 
 @app.route("/")
@@ -16,37 +18,28 @@ def index():
     return render_template("index.html")
 
 
-@app.route("/api/new")
-def new_game():
-    """Return a freshly shuffled deck. ?pairs=6|8|10"""
-    pairs = request.args.get("pairs", 8, type=int)
-    pairs = max(4, min(pairs, len(EMOJIS)))
-    chosen = random.sample(EMOJIS, pairs)
-    deck = chosen * 2
-    random.shuffle(deck)
-    return jsonify({"pairs": pairs, "deck": deck})
+@app.get("/api/scores")
+def all_scores():
+    """Top 5 scores for every game."""
+    return jsonify({game: entries[:5] for game, entries in scores.items()})
 
 
-@app.route("/api/score", methods=["POST"])
-def save_score():
-    data = request.get_json(force=True)
-    entry = {
-        "name": (data.get("name") or "Player")[:15],
-        "pairs": int(data.get("pairs", 8)),
-        "moves": int(data.get("moves", 0)),
-        "time": int(data.get("time", 0)),
-    }
-    scores.append(entry)
-    scores.sort(key=lambda s: (s["moves"], s["time"]))
-    del scores[50:]
-    return jsonify({"ok": True})
+@app.post("/api/scores/<game>")
+def add_score(game):
+    if game not in GAMES:
+        return jsonify(error="Unknown game"), 404
 
+    data = request.get_json(silent=True) or {}
+    try:
+        score = max(0, min(int(data.get("score", 0)), 1_000_000))
+    except (TypeError, ValueError):
+        return jsonify(error="Invalid score"), 400
 
-@app.route("/api/scores")
-def get_scores():
-    pairs = request.args.get("pairs", type=int)
-    result = [s for s in scores if pairs is None or s["pairs"] == pairs]
-    return jsonify(result[:5])
+    name = str(data.get("name") or "Player").strip()[:12] or "Player"
+    scores[game].append({"name": name, "score": score})
+    scores[game].sort(key=lambda s: -s["score"])
+    del scores[game][20:]
+    return jsonify(ok=True)
 
 
 if __name__ == "__main__":
