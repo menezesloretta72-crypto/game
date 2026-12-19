@@ -4,156 +4,101 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Arcade 3D</title>
+<title>3D Tic Tac Toe</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <style>
   :root{--c1:#7c3aed;--c2:#06b6d4;--c3:#f472b6;--dark:#0b1020}
-  html,body{height:100%}
-  body{background:var(--dark);color:#e8ecff;font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
-  #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none;display:block}
-  .ui{position:relative;z-index:2}
+  html,body{height:100%;overflow:hidden}
+  body{background:var(--dark);color:#e8ecff;font-family:'Segoe UI',system-ui,sans-serif}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
+  .ui{position:fixed;left:0;right:0;z-index:5;pointer-events:none;padding:0 12px}
+  .top-ui{top:64px}
+  .bottom-ui{bottom:16px}
+  .ui button,.ui .btn-group{pointer-events:auto}
 
   /* Navbar */
-  .navbar{background:rgba(11,16,32,.6)!important;backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08);position:relative;z-index:5}
+  .navbar{position:fixed;top:0;left:0;right:0;z-index:10;background:rgba(11,16,32,.6)!important;backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(255,255,255,.08)}
   .navbar-brand{font-weight:800;letter-spacing:1px}
-  .navbar-brand i{color:var(--c2);margin-right:6px}
+  .grad-text{background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+  @keyframes shine{to{background-position:300% 0}}
   .icon-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:10px;width:40px;height:40px;transition:.3s}
   .icon-btn:hover{background:var(--c1);transform:translateY(-2px) rotate(-6deg);color:#fff}
 
-  /* Logo */
-  .logo{font-weight:900;font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:4px;
-    background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:300% 100%;
-    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite,flicker 4s infinite;
-    filter:drop-shadow(0 0 18px rgba(124,58,237,.6))}
-  @keyframes shine{to{background-position:300% 0}}
-  @keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
-  .tagline{color:#9fb0e8;letter-spacing:2px;text-transform:uppercase;font-size:.85rem}
+  /* Scoreboard */
+  .score-pill{background:rgba(11,16,32,.65);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:16px;
+    padding:6px 20px;min-width:110px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:drop .8s cubic-bezier(.2,.8,.2,1) both}
+  .score-pill small{display:block;font-size:.68rem;letter-spacing:1.4px;text-transform:uppercase;font-weight:600}
+  .score-pill span{font-size:1.5rem;font-weight:800;display:inline-block}
+  .score-pill.x{border-color:#22d3ee} .score-pill.x small{color:#22d3ee}
+  .score-pill.o{border-color:#f472b6} .score-pill.o small{color:#f472b6}
+  .score-pill.d small{color:#9fb0e8}
+  .score-pill.d{animation-delay:.1s} .score-pill.o{animation-delay:.2s}
+  .pop{animation:pop .45s}
+  @keyframes pop{50%{transform:scale(1.5) rotate(-6deg)}}
+  @keyframes drop{from{opacity:0;transform:translateY(-40px) rotateX(60deg)}to{opacity:1;transform:none}}
 
-  /* Game cards */
-  .tilt-wrap{perspective:1100px}
-  .game-card{
-    background:rgba(19,26,51,.72);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:28px 24px;height:100%;
-    backdrop-filter:blur(8px);transform-style:preserve-3d;transition:transform .15s ease-out,box-shadow .3s;position:relative;overflow:hidden;
-    animation:rise .9s cubic-bezier(.2,.8,.2,1) both
-  }
-  .col-md-4:nth-child(2) .game-card{animation-delay:.12s}
-  .col-md-4:nth-child(3) .game-card{animation-delay:.24s}
-  @keyframes rise{from{opacity:0;transform:translateY(60px) rotateX(25deg)}to{opacity:1;transform:none}}
-  .game-card:hover{box-shadow:0 25px 60px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
-  .game-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 30%,transparent),transparent 55%);opacity:0;transition:.3s}
-  .game-card:hover::before{opacity:1}
-  .g-icon{font-size:3.6rem;color:var(--accent);display:inline-block;transform:translateZ(60px);filter:drop-shadow(0 0 14px var(--accent));animation:bob 3s ease-in-out infinite}
-  @keyframes bob{50%{translate:0 -8px}}
-  .game-card h4,.game-card p,.game-card small,.game-card .top,.game-card .btn{transform:translateZ(30px);position:relative}
-  .game-card h4{font-weight:800;margin-top:10px}
-  .game-card p{color:#aab8e6;min-height:48px}
-  .ctrl{color:#7f92c9}
-  .top{font-size:.9rem;color:#aab8e6}
-  .top b{color:var(--accent)}
+  .status-pill{display:inline-block;padding:7px 22px;border-radius:50px;font-weight:700;background:rgba(11,16,32,.65);
+    border:2px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);transition:.3s}
+  .status-pill.tx{border-color:#22d3ee;box-shadow:0 0 22px rgba(34,211,238,.45)}
+  .status-pill.to{border-color:#f472b6;box-shadow:0 0 22px rgba(244,114,182,.45)}
 
+  .banner{display:inline-block;margin-top:10px;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:900;letter-spacing:2px;
+    background:linear-gradient(90deg,#ffe066,#f472b6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 16px rgba(255,224,102,.6));animation:bannerIn .8s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes bannerIn{from{opacity:0;transform:perspective(700px) rotateX(-75deg) scale(.5)}to{opacity:1;transform:none}}
+
+  /* Controls */
   .btn-glow{background:linear-gradient(90deg,var(--c1),var(--c2));border:0;color:#fff;font-weight:700;border-radius:12px;
     box-shadow:0 8px 26px rgba(124,58,237,.45);transition:.3s}
-  .btn-glow:hover{transform:translateY(-3px) scale(1.04);color:#fff;box-shadow:0 14px 34px rgba(6,182,212,.5)}
+  .btn-glow:hover{transform:translateY(-3px) scale(1.05);color:#fff;box-shadow:0 14px 34px rgba(6,182,212,.5)}
+  .mode-btn{background:rgba(11,16,32,.7);border:1px solid rgba(255,255,255,.2);color:#cfd9ff;font-weight:600;backdrop-filter:blur(8px);transition:.3s}
+  .mode-btn:hover{background:rgba(124,58,237,.35);color:#fff}
+  .mode-btn.active{background:linear-gradient(90deg,var(--c1),var(--c2));border-color:transparent;color:#fff;box-shadow:0 6px 20px rgba(124,58,237,.5)}
+  .hint{text-align:center;color:#7f92c9;font-size:.78rem;margin-top:8px}
 
-  /* Leaderboard */
-  .panel{background:rgba(19,26,51,.72);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;backdrop-filter:blur(8px)}
-  .tab-btn{background:transparent;border:1px solid rgba(255,255,255,.2);color:#cfd9ff;border-radius:50px;padding:5px 16px;margin:0 6px 8px 0;font-weight:600;transition:.3s}
-  .tab-btn:hover{border-color:var(--c2);transform:translateY(-2px)}
-  .tab-btn.active{background:linear-gradient(90deg,var(--c1),var(--c2));border-color:transparent;color:#fff}
-  .lb-row{display:flex;justify-content:space-between;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:6px;animation:rise .5s both}
-  .lb-row .rank{color:var(--c2);font-weight:800;width:28px}
-  .lb-row:first-child .rank{color:#ffc531}
-
-  /* HUD */
-  #hud{position:fixed;top:70px;left:0;right:0;z-index:10;pointer-events:none;padding:0 12px}
-  .pill{background:rgba(11,16,32,.65);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);padding:8px 18px;border-radius:50px;
-    font-weight:700;min-width:110px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-  .pill small{display:block;font-size:.65rem;letter-spacing:1.5px;color:#8fa2dd;text-transform:uppercase;font-weight:600}
-  .pill span{font-size:1.15rem}
-  .hud-btn{pointer-events:auto}
-  #pauseTag{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;font-size:4rem;font-weight:900;letter-spacing:8px;
-    background:rgba(11,16,32,.55);backdrop-filter:blur(4px);animation:zoom .4s both;pointer-events:none}
-  .hint{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#8fa2dd;font-size:.85rem;z-index:10;pointer-events:none}
-
-  /* Transition + hit flash */
-  #fade{position:fixed;inset:0;background:radial-gradient(circle,#1a1040,#000);opacity:0;pointer-events:none;z-index:50;transition:opacity .35s}
-  #fade.on{opacity:1;pointer-events:all}
-  #flash{position:fixed;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 180px 40px #ef4444;opacity:0}
-  #flash.go{animation:flash .5s}
-  @keyframes flash{0%{opacity:.9}100%{opacity:0}}
-
-  /* Modal */
-  .modal-content{background:#131a33;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:22px;animation:zoom .5s cubic-bezier(.2,.8,.2,1)}
-  @keyframes zoom{from{opacity:0;transform:perspective(800px) rotateX(-40deg) scale(.7)}to{opacity:1;transform:none}}
-  .form-control{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;text-align:center}
-  .form-control:focus{background:rgba(255,255,255,.12);color:#fff;border-color:var(--c2);box-shadow:0 0 0 .2rem rgba(6,182,212,.25)}
-  .form-control::placeholder{color:#8fa2dd}
-  .trophy{font-size:4.5rem;color:#ffc531;display:inline-block;animation:bounce 1.8s ease-in-out infinite;filter:drop-shadow(0 0 16px #ffc531)}
-  @keyframes bounce{50%{transform:translateY(-12px) rotate(-8deg)}}
-  .big-score{font-size:3.2rem;font-weight:900;background:linear-gradient(90deg,var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+  #flash{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 180px 40px #ef4444;opacity:0}
+  #flash.go{animation:flash .6s}
+  @keyframes flash{0%{opacity:.8}100%{opacity:0}}
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas>
-<div id="fade"></div>
+<canvas id="scene"></canvas>
 <div id="flash"></div>
 
 <!-- NAVBAR -->
 <nav class="navbar navbar-dark">
   <div class="container">
-    <span class="navbar-brand"><i class="bi bi-controller"></i>MINI ARCADE</span>
+    <span class="navbar-brand"><i class="bi bi-grid-3x3-gap-fill text-info me-2"></i><span class="grad-text">3D TIC TAC TOE</span></span>
     <button class="icon-btn" id="muteBtn" title="Toggle sound"><i class="bi bi-volume-up-fill"></i></button>
   </div>
 </nav>
 
-<!-- HUB -->
-<main id="hub" class="container ui py-4">
-  <header class="text-center my-4">
-    <h1 class="logo mb-2">MINI ARCADE</h1>
-    <div class="tagline">Pick a game &bull; Beat the high score</div>
-  </header>
-
-  <div class="row g-4 tilt-wrap" id="cards"></div>
-
-  <div class="panel mt-5">
-    <h5 class="fw-bold mb-3"><i class="bi bi-trophy-fill text-warning"></i> Leaderboard</h5>
-    <div id="tabs"></div>
-    <div id="board"></div>
+<!-- TOP UI -->
+<div class="ui top-ui">
+  <div class="d-flex justify-content-center gap-2 flex-wrap">
+    <div class="score-pill x"><small id="xLabel">You (X)</small><span id="sx">0</span></div>
+    <div class="score-pill d"><small>Draws</small><span id="sd">0</span></div>
+    <div class="score-pill o"><small id="oLabel">AI (O)</small><span id="so">0</span></div>
   </div>
-</main>
-
-<!-- HUD -->
-<div id="hud" class="d-none">
-  <div class="d-flex justify-content-center gap-2 flex-wrap align-items-center">
-    <div class="pill"><small>Score</small><span id="score">0</span></div>
-    <div class="pill"><small id="l2">Lives</small><span id="v2"></span></div>
-    <div class="pill d-none" id="comboPill"><small>Combo</small><span id="combo">x1</span></div>
-    <div class="pill"><small>Best</small><span id="best">0</span></div>
-    <button class="icon-btn hud-btn" id="pauseBtn" title="Pause (P)"><i class="bi bi-pause-fill"></i></button>
-    <button class="icon-btn hud-btn" id="quitBtn" title="Quit"><i class="bi bi-x-lg"></i></button>
-  </div>
+  <div class="text-center mt-2"><span id="status" class="status-pill tx">Your turn (X)</span></div>
+  <div class="text-center"><div id="banner" class="banner d-none"></div></div>
 </div>
-<div id="pauseTag" class="d-none">PAUSED</div>
-<div class="hint d-none" id="hint"></div>
 
-<!-- GAME OVER MODAL -->
-<div class="modal fade" id="overModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content text-center p-3">
-      <div class="modal-body">
-        <i class="bi bi-trophy-fill trophy"></i>
-        <h3 class="fw-bold mt-2">Game Over</h3>
-        <div class="big-score" id="finalScore">0</div>
-        <div id="newBest" class="badge text-bg-warning mb-3 d-none">New personal best!</div>
-        <input class="form-control mb-3" id="pname" placeholder="Enter your name" maxlength="12">
-        <div class="d-flex gap-2 justify-content-center flex-wrap">
-          <button class="btn btn-glow px-4" id="saveBtn">Save &amp; Menu</button>
-          <button class="btn btn-outline-light px-4" id="againBtn" style="border-radius:12px">Play Again</button>
-        </div>
-      </div>
+<!-- BOTTOM UI -->
+<div class="ui bottom-ui">
+  <div class="d-flex justify-content-center gap-2 flex-wrap align-items-center">
+    <div class="btn-group" id="modes">
+      <button class="btn mode-btn btn-sm" data-mode="pvp">2 Players</button>
+      <button class="btn mode-btn btn-sm" data-mode="easy">AI Easy</button>
+      <button class="btn mode-btn btn-sm" data-mode="medium">AI Medium</button>
+      <button class="btn mode-btn btn-sm active" data-mode="hard">AI Hard</button>
     </div>
+    <button class="btn btn-glow btn-sm px-3" id="newBtn"><i class="bi bi-arrow-repeat"></i> New Game</button>
   </div>
+  <div class="hint">Move the mouse to tilt the board &bull; Click a tile to play &bull; Press R for a new game</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -162,17 +107,12 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-
-  const GAMES = {
-    dodger:  { name:'Space Dodger', icon:'bi-rocket-takeoff-fill', color:'#06b6d4', desc:'Steer your ship and dodge the incoming asteroids.', ctrl:'Mouse / Arrows / A D / Touch', hint:'Dodge the asteroids!' },
-    catcher: { name:'Orb Catcher',  icon:'bi-bullseye',            color:'#f59e0b', desc:'Catch the golden orbs. Avoid the red bombs!',       ctrl:'Mouse / Arrows / A D / Touch', hint:'Catch gold orbs, avoid red bombs!' },
-    blitz:   { name:'Cube Blitz',   icon:'bi-lightning-charge-fill', color:'#f472b6', desc:'Pop as many cubes as you can in 30 seconds.',      ctrl:'Click / Tap the cubes',        hint:'Click the cubes before they vanish. Misses break your combo!' }
-  };
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   const palette = [0x7c3aed, 0x06b6d4, 0xf472b6, 0xf59e0b, 0x22c55e];
 
   /* ---------- Sound ---------- */
   let audioCtx = null, muted = false;
-  function beep(freq = 440, dur = .08, type = 'square', vol = .05) {
+  function beep(freq = 440, dur = .1, type = 'square', vol = .05) {
     if (muted) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -188,420 +128,363 @@
     $('muteBtn').innerHTML = muted ? '<i class="bi bi-volume-mute-fill"></i>' : '<i class="bi bi-volume-up-fill"></i>';
   };
 
-  /* ---------- Three.js setup ---------- */
-  const renderer = new THREE.WebGLRenderer({ canvas: $('bg'), antialias: true });
+  /* ---------- Three.js scene ---------- */
+  const canvas = $('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 300);
-  camera.position.set(0, 0, 14);
-  const camTarget = new THREE.Vector3(0, 0, 14), look = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 
-  function makeStars(n = 900) {
-    const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
-    for (let i = 0; i < p.length; i++) p[i] = (Math.random() - .5) * 160;
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .25, transparent: true, opacity: .8 }));
-  }
-  function baseScene() {
-    const s = new THREE.Scene();
-    s.background = new THREE.Color(0x0b1020);
-    s.fog = new THREE.FogExp2(0x0b1020, .018);
-    s.add(new THREE.AmbientLight(0x8899ff, .7));
-    const d = new THREE.DirectionalLight(0xffffff, 1.1); d.position.set(5, 10, 8); s.add(d);
-    const p1 = new THREE.PointLight(0x7c3aed, 2, 60); p1.position.set(-8, 4, 6); s.add(p1);
-    const p2 = new THREE.PointLight(0x06b6d4, 2, 60); p2.position.set(8, -2, 6); s.add(p2);
-    const st = makeStars(); s.add(st); s.userData.stars = st;
-    return s;
-  }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1020);
+  scene.fog = new THREE.FogExp2(0x0b1020, .016);
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 300);
 
-  // Menu scene: floating 3D shapes
-  const menuScene = baseScene(), shapes = [];
-  const menuGeos = [new THREE.IcosahedronGeometry(1.2), new THREE.TorusGeometry(1, .35, 16, 40),
-    new THREE.TorusKnotGeometry(.8, .25, 80, 12), new THREE.OctahedronGeometry(1.2), new THREE.BoxGeometry(1.6, 1.6, 1.6)];
-  for (let i = 0; i < 22; i++) {
+  function fit() {
+    const aspect = innerWidth / innerHeight;
+    camera.aspect = aspect;
+    camera.position.set(0, 0, Math.max(15, 13 / aspect));
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  fit(); addEventListener('resize', fit);
+
+  scene.add(new THREE.AmbientLight(0x8899ff, .8));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(5, 8, 10); scene.add(dl);
+  const pl1 = new THREE.PointLight(0x7c3aed, 2.2, 60); pl1.position.set(-9, 6, 8); scene.add(pl1);
+  const pl2 = new THREE.PointLight(0x06b6d4, 2.2, 60); pl2.position.set(9, -5, 8); scene.add(pl2);
+
+  // Stars
+  const starGeo = new THREE.BufferGeometry(), sp = new Float32Array(900 * 3);
+  for (let i = 0; i < sp.length; i++) sp[i] = (Math.random() - .5) * 160;
+  starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: .25, transparent: true, opacity: .8 }));
+  scene.add(stars);
+
+  // Floating background shapes
+  const bgShapes = [];
+  const bgGeos = [new THREE.IcosahedronGeometry(1.2), new THREE.TorusGeometry(1, .35, 16, 40),
+    new THREE.OctahedronGeometry(1.2), new THREE.TorusKnotGeometry(.8, .25, 80, 12), new THREE.BoxGeometry(1.5, 1.5, 1.5)];
+  for (let i = 0; i < 16; i++) {
     const c = palette[i % 5];
-    const m = new THREE.Mesh(menuGeos[i % 5], new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .25, metalness: .5, roughness: .35, flatShading: true }));
-    m.position.set((Math.random() - .5) * 40, (Math.random() - .5) * 22, -Math.random() * 30 - 2);
-    m.userData = { rx: Math.random() * .8 + .2, ry: Math.random() * .8 + .2, fy: Math.random() * 2, base: m.position.y };
-    menuScene.add(m); shapes.push(m);
+    const m = new THREE.Mesh(bgGeos[i % 5], new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .25, metalness: .5, roughness: .35, flatShading: true }));
+    const side = i % 2 ? 1 : -1;
+    m.position.set(side * (14 + Math.random() * 16), (Math.random() - .5) * 24, -8 - Math.random() * 25);
+    m.userData = { rx: Math.random() * .8 + .2, ry: Math.random() * .8 + .2, f: Math.random() * 6, base: m.position.y };
+    scene.add(m); bgShapes.push(m);
   }
 
-  // Game scene
-  const gameScene = baseScene(), world = new THREE.Group();
-  gameScene.add(world);
-  const grid = new THREE.GridHelper(120, 60, 0x06b6d4, 0x3b2a8f);
-  grid.position.y = -1.2; gameScene.add(grid);
+  /* ---------- 3D Board ---------- */
+  const boardGroup = new THREE.Group();
+  boardGroup.rotation.x = -.45;
+  scene.add(boardGroup);
 
-  // Shared geometries & materials
-  const G3 = { rock: new THREE.DodecahedronGeometry(1, 0), orb: new THREE.SphereGeometry(.5, 20, 20),
-    bomb: new THREE.IcosahedronGeometry(.65, 0), cube: new THREE.BoxGeometry(1.4, 1.4, 1.4), part: new THREE.SphereGeometry(.09, 6, 6) };
-  const M = {
-    rock: new THREE.MeshStandardMaterial({ color: 0xff4d6d, emissive: 0x7a0f2a, emissiveIntensity: .6, flatShading: true, roughness: .6 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xffc531, emissive: 0xb77900, emissiveIntensity: .8, metalness: .7, roughness: .25 }),
-    bomb: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: .9, flatShading: true }),
-    ship: new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0e7490, emissiveIntensity: .7, flatShading: true, metalness: .6, roughness: .3 }),
-    basket: new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x4c1d95, emissiveIntensity: .7, side: THREE.DoubleSide, metalness: .5, roughness: .3 }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xfff1a8 })
-  };
-  const cubeMats = palette.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .5, metalness: .4, roughness: .3 }));
-  const partMats = {};
-  const pm = c => partMats[c] || (partMats[c] = new THREE.MeshBasicMaterial({ color: c }));
+  const plateGeo = new THREE.BoxGeometry(9, 9, .3);
+  const plate = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0x0d1330, emissive: 0x1b1050, emissiveIntensity: .4, metalness: .7, roughness: .3 }));
+  plate.position.z = -.4; boardGroup.add(plate);
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(plateGeo), new THREE.LineBasicMaterial({ color: 0x7c3aed }));
+  frame.position.z = -.4; boardGroup.add(frame);
 
-  /* ---------- State ---------- */
-  const S = { mode: 'menu', game: null, score: 0, lives: 3, time: 30, combo: 0, over: false, paused: false,
-    elapsed: 0, spawn: 0, tx: 0, range: 7, objs: [], parts: [], player: null, shake: 0, busy: false };
-  const keys = {};
-  let mouseX = 0, mouseY = 0;
-  let boardData = {};
-  const overModal = new bootstrap.Modal($('overModal'));
-
-  const bestKey = g => 'arcade-best-' + g;
-  function getBest(g) { try { return +localStorage.getItem(bestKey(g)) || 0; } catch (e) { return 0; } }
-  function setBest(g, v) { try { localStorage.setItem(bestKey(g), v); } catch (e) {} }
-
-  function calcRange() {
-    if (!S.game) return;
-    const dist = { dodger: 7, catcher: 13, blitz: 15 }[S.game];
-    const max = { dodger: 7, catcher: 8, blitz: 10 }[S.game];
-    S.range = Math.min(max, Math.tan(Math.PI / 6) * dist * camera.aspect * .88);
+  const cellGeo = new THREE.BoxGeometry(2.5, 2.5, .4);
+  const cellEdge = new THREE.EdgesGeometry(cellGeo);
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const r = Math.floor(i / 3), c = i % 3;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x16204a, emissive: 0x2a1a7a, emissiveIntensity: .25, metalness: .6, roughness: .35 });
+    const m = new THREE.Mesh(cellGeo, mat);
+    m.position.set((c - 1) * 2.8, (1 - r) * 2.8, 0);
+    m.add(new THREE.LineSegments(cellEdge, new THREE.LineBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: .8 })));
+    m.userData = { idx: i, lift: 0, glow: .25, win: false };
+    boardGroup.add(m); cells.push(m);
   }
 
-  /* ---------- Helpers ---------- */
-  function removeObj(o) { world.remove(o); const i = S.objs.indexOf(o); if (i > -1) S.objs.splice(i, 1); }
-  function clearWorld() { while (world.children.length) world.remove(world.children[0]); S.objs = []; S.parts = []; S.player = null; }
+  /* Pieces */
+  const barGeo = new THREE.BoxGeometry(.5, 2, .5);
+  const torusGeo = new THREE.TorusGeometry(.7, .25, 16, 40);
+  const matX = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: .8, metalness: .5, roughness: .3 });
+  const matO = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xbe185d, emissiveIntensity: .8, metalness: .5, roughness: .3 });
+  const ghostMatX = matX.clone(); ghostMatX.transparent = true; ghostMatX.opacity = .35;
+  const ghostMatO = matO.clone(); ghostMatO.transparent = true; ghostMatO.opacity = .35;
 
-  function burst(pos, color, n = 14) {
+  function makePiece(sym, mat) {
+    const g = new THREE.Group();
+    if (sym === 'X') [Math.PI / 4, -Math.PI / 4].forEach(a => { const m = new THREE.Mesh(barGeo, mat); m.rotation.z = a; g.add(m); });
+    else g.add(new THREE.Mesh(torusGeo, mat));
+    return g;
+  }
+  const ghosts = { X: makePiece('X', ghostMatX), O: makePiece('O', ghostMatO) };
+  Object.values(ghosts).forEach(g => { g.visible = false; boardGroup.add(g); });
+
+  /* ---------- Particles ---------- */
+  const pGeoBox = new THREE.BoxGeometry(.18, .18, .04), pGeoSph = new THREE.SphereGeometry(.09, 6, 6);
+  const pMats = {};
+  const pm = c => pMats[c] || (pMats[c] = new THREE.MeshBasicMaterial({ color: c }));
+  const parts = [];
+  function spawnParticles(pos, colors, n, speed, life, box) {
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(G3.part, pm(color));
+      const m = new THREE.Mesh(box ? pGeoBox : pGeoSph, pm(colors[i % colors.length]));
       m.position.copy(pos);
-      const v = new THREE.Vector3(Math.random() - .5, Math.random() - .2, Math.random() - .5).normalize().multiplyScalar(3 + Math.random() * 5);
-      const life = .7 + Math.random() * .4;
-      world.add(m); S.parts.push({ m, v, life, max: life });
+      const v = new THREE.Vector3(Math.random() - .5, Math.random() - .1, Math.random() - .2).normalize().multiplyScalar(speed * (.5 + Math.random()));
+      const l = life * (.6 + Math.random() * .6);
+      scene.add(m); parts.push({ m, v, life: l, max: l, spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8) });
     }
   }
   function updParticles(dt) {
-    for (let i = S.parts.length - 1; i >= 0; i--) {
-      const p = S.parts[i];
-      p.life -= dt; p.m.position.addScaledVector(p.v, dt); p.v.y -= 9 * dt;
-      p.m.scale.setScalar(Math.max(p.life / p.max, .01));
-      if (p.life <= 0) { world.remove(p.m); S.parts.splice(i, 1); }
-    }
-  }
-  function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-  function nudge(dt) {
-    if (keys['arrowleft'] || keys['a']) S.tx -= 16 * dt;
-    if (keys['arrowright'] || keys['d']) S.tx += 16 * dt;
-    S.tx = Math.max(-S.range, Math.min(S.range, S.tx));
-  }
-  function hit(pos, color) {
-    S.lives--; burst(pos, color, 22); S.shake = .6; flash(); beep(120, .25, 'sawtooth', .08);
-    if (S.lives <= 0) gameOver();
-  }
-
-  /* ---------- Games ---------- */
-  function setupGame(id) {
-    grid.visible = id !== 'blitz';
-    grid.position.z = 0;
-    if (id === 'dodger') {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.ConeGeometry(.6, 1.8, 4), M.ship); body.rotation.x = -Math.PI / 2; g.add(body);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(2, .08, .7), M.ship); wing.position.z = .5; g.add(wing);
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(.25, 12, 12), M.glow); fl.position.z = 1.1; g.add(fl);
-      g.userData.flame = fl; g.position.set(0, 0, 4);
-      world.add(g); S.player = g;
-      camera.position.set(0, 8, 34); camTarget.set(0, 4, 11); lookTarget.set(0, 0, -10);
-    } else if (id === 'catcher') {
-      const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, .9, .9, 24, 1, true), M.basket));
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.3, .08, 8, 28), M.gold); rim.rotation.x = Math.PI / 2; rim.position.y = .45; g.add(rim);
-      g.position.set(0, 0, 0);
-      world.add(g); S.player = g;
-      camera.position.set(0, 8, 34); camTarget.set(0, 3, 13); lookTarget.set(0, 3, 0);
-    } else {
-      camera.position.set(0, 0, 34); camTarget.set(0, 0, 15); lookTarget.set(0, 0, 0);
-    }
-    look.copy(lookTarget);
-  }
-
-  function updDodger(dt) {
-    const sp = 14 + S.elapsed * .45, p = S.player;
-    nudge(dt);
-    const dx = S.tx - p.position.x;
-    p.position.x += dx * Math.min(1, dt * 10);
-    p.rotation.z = -dx * .25;
-    p.userData.flame.scale.setScalar(.8 + Math.random() * .6);
-    grid.position.z = (S.elapsed * sp) % 2;
-
-    S.spawn -= dt;
-    if (S.spawn <= 0) {
-      S.spawn = Math.max(.22, .75 - S.elapsed * .008);
-      const s = .7 + Math.random() * .8, m = new THREE.Mesh(G3.rock, M.rock);
-      m.scale.setScalar(s);
-      m.position.set((Math.random() - .5) * 2 * S.range, 0, -50);
-      m.userData = { rx: Math.random() * 3, ry: Math.random() * 3, r: s };
-      world.add(m); S.objs.push(m);
-    }
-    for (let i = S.objs.length - 1; i >= 0; i--) {
-      const o = S.objs[i];
-      o.position.z += sp * dt; o.rotation.x += o.userData.rx * dt; o.rotation.y += o.userData.ry * dt;
-      if (Math.abs(o.position.z - 4) < 1.3 && Math.abs(o.position.x - p.position.x) < o.userData.r + .7) {
-        hit(o.position, 0xff4d6d); removeObj(o); continue;
-      }
-      if (o.position.z > 10) removeObj(o);
-    }
-    S.score += dt * 10;
-    camTarget.x = p.position.x * .35; lookTarget.x = p.position.x * .2;
-  }
-
-  function updCatcher(dt) {
-    const p = S.player;
-    nudge(dt);
-    const dx = S.tx - p.position.x;
-    p.position.x += dx * Math.min(1, dt * 12);
-    p.rotation.z = dx * .15;
-
-    S.spawn -= dt;
-    if (S.spawn <= 0) {
-      S.spawn = Math.max(.3, .95 - S.elapsed * .012);
-      const bad = Math.random() < Math.min(.38, .2 + S.elapsed * .004);
-      const m = new THREE.Mesh(bad ? G3.bomb : G3.orb, bad ? M.bomb : M.gold);
-      m.position.set((Math.random() - .5) * 2 * S.range, 11, 0);
-      m.userData = { bad, sp: 5 + S.elapsed * .12 + Math.random() * 2 };
-      world.add(m); S.objs.push(m);
-    }
-    for (let i = S.objs.length - 1; i >= 0; i--) {
-      const o = S.objs[i];
-      o.position.y -= o.userData.sp * dt; o.rotation.x += 3 * dt; o.rotation.y += 2 * dt;
-      if (o.position.y < .9 && o.position.y > -.3 && Math.abs(o.position.x - p.position.x) < 1.4) {
-        if (o.userData.bad) hit(o.position, 0xef4444);
-        else { S.score += 10; burst(o.position, 0xffc531, 12); beep(700, .06, 'triangle'); }
-        removeObj(o); continue;
-      }
-      if (o.position.y < -3) removeObj(o);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life -= dt; p.m.position.addScaledVector(p.v, dt); p.v.y -= 7 * dt;
+      p.m.rotation.x += p.spin.x * dt; p.m.rotation.y += p.spin.y * dt;
+      p.m.scale.setScalar(Math.max(Math.min(p.life / p.max * 2, 1), .01));
+      if (p.life <= 0) { scene.remove(p.m); parts.splice(i, 1); }
     }
   }
 
-  function updBlitz(dt) {
-    S.time -= dt;
-    if (S.time <= 0) { S.time = 0; gameOver(); return; }
-    S.spawn -= dt;
-    if (S.spawn <= 0) {
-      S.spawn = Math.max(.28, .7 - S.elapsed * .012);
-      const i = Math.floor(Math.random() * cubeMats.length), m = new THREE.Mesh(G3.cube, cubeMats[i]);
-      m.position.set((Math.random() - .5) * 2 * S.range, (Math.random() - .5) * 9, (Math.random() - .5) * 6);
-      m.scale.setScalar(.01);
-      m.userData = { age: 0, life: 1.6 - Math.min(.7, S.elapsed * .02), color: palette[i], rx: Math.random() * 3, ry: Math.random() * 3 };
-      world.add(m); S.objs.push(m);
-    }
-    for (let i = S.objs.length - 1; i >= 0; i--) {
-      const o = S.objs[i], u = o.userData;
-      u.age += dt;
-      const k = u.age / u.life;
-      if (k >= 1) { removeObj(o); S.combo = 0; continue; }
-      o.scale.setScalar(Math.max(.01, Math.sin(k * Math.PI) * 1.1));
-      o.rotation.x += u.rx * dt; o.rotation.y += u.ry * dt;
-    }
-  }
+  /* ---------- Game state ---------- */
+  const S = { board: Array(9).fill(''), pieces: Array(9).fill(null), turn: 'X', mode: 'hard',
+    over: false, busy: false, hover: -1, gid: 0, line: null, shake: 0 };
+  const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
-  // Click / tap for Cube Blitz
-  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
-  $('bg').addEventListener('pointerdown', e => {
-    if (S.mode !== 'play' || S.game !== 'blitz' || S.over || S.paused) return;
-    mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    ray.setFromCamera(mv, camera);
-    const h = ray.intersectObjects(S.objs, false)[0];
-    if (h) {
-      const o = h.object;
-      S.combo++; S.score += 10 * (1 + Math.floor(S.combo / 5));
-      burst(o.position, o.userData.color, 18); beep(500 + S.combo * 25, .07, 'triangle');
-      removeObj(o);
-    } else { S.combo = 0; beep(150, .08, 'sawtooth'); }
-  });
+  const canPlay = () => !S.over && !S.busy && !(S.mode !== 'pvp' && S.turn === 'O');
 
-  /* ---------- HUD & flow ---------- */
-  function updateHud() {
-    $('score').textContent = Math.floor(S.score);
-    $('best').textContent = Math.max(getBest(S.game), Math.floor(S.score));
-    if (S.game === 'blitz') {
-      $('l2').textContent = 'Time'; $('v2').textContent = Math.ceil(S.time) + 's';
-      $('combo').textContent = 'x' + (1 + Math.floor(S.combo / 5));
-    } else {
-      $('l2').textContent = 'Lives'; $('v2').textContent = '\u2764\uFE0F'.repeat(Math.max(S.lives, 0)) + '\uD83D\uDDA4'.repeat(3 - Math.max(S.lives, 0));
-    }
-  }
-
-  function transition(fn) {
-    if (S.busy) return;
-    S.busy = true;
-    const f = $('fade'); f.classList.add('on');
-    setTimeout(() => { fn(); setTimeout(() => { f.classList.remove('on'); S.busy = false; }, 80); }, 380);
-  }
-
-  function startGame(id) {
-    transition(() => {
-      clearWorld();
-      Object.assign(S, { mode: 'play', game: id, score: 0, lives: 3, time: 30, combo: 0, over: false, paused: false, elapsed: 0, spawn: 0, tx: 0, shake: 0 });
-      calcRange(); setupGame(id);
-      $('hub').classList.add('d-none'); $('hud').classList.remove('d-none');
-      $('comboPill').classList.toggle('d-none', id !== 'blitz');
-      $('pauseTag').classList.add('d-none');
-      $('pauseBtn').innerHTML = '<i class="bi bi-pause-fill"></i>';
-      const h = $('hint'); h.textContent = GAMES[id].hint; h.classList.remove('d-none');
-      setTimeout(() => h.classList.add('d-none'), 4000);
-      updateHud();
-    });
-  }
-
-  function goToMenu() {
-    transition(() => {
-      clearWorld();
-      S.mode = 'menu'; S.over = false; S.paused = false;
-      $('hub').classList.remove('d-none'); $('hud').classList.add('d-none');
-      $('pauseTag').classList.add('d-none'); $('hint').classList.add('d-none');
-      camera.position.set(0, 0, 26); look.set(0, 0, 0);
-      renderCards();
-    });
-  }
-
-  function togglePause() {
-    if (S.mode !== 'play' || S.over) return;
-    S.paused = !S.paused;
-    $('pauseTag').classList.toggle('d-none', !S.paused);
-    $('pauseBtn').innerHTML = S.paused ? '<i class="bi bi-play-fill"></i>' : '<i class="bi bi-pause-fill"></i>';
-  }
-
-  function gameOver() {
+  function setStatus() {
     if (S.over) return;
-    S.over = true;
-    const sc = Math.floor(S.score), prev = getBest(S.game);
-    $('finalScore').textContent = sc;
-    $('newBest').classList.toggle('d-none', !(sc > prev));
-    if (sc > prev) setBest(S.game, sc);
-    updateHud();
-    [330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, .25, 'square', .06), i * 180));
-    setTimeout(() => overModal.show(), 600);
+    const el = $('status');
+    el.textContent = S.mode === 'pvp' ? `Player ${S.turn}'s turn` : (S.turn === 'X' ? 'Your turn (X)' : 'AI is thinking...');
+    el.className = 'status-pill ' + (S.turn === 'X' ? 'tx' : 'to');
   }
-
-  $('saveBtn').onclick = async () => {
-    const name = $('pname').value.trim() || 'Player';
+  function setLabels() {
+    $('xLabel').textContent = S.mode === 'pvp' ? 'Player X' : 'You (X)';
+    $('oLabel').textContent = S.mode === 'pvp' ? 'Player O' : 'AI (O)';
+  }
+  function setScores(d) {
+    [['sx', d.X], ['sd', d.draw], ['so', d.O]].forEach(([id, v]) => {
+      const el = $(id);
+      if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    });
+  }
+  async function loadStats() {
+    try { setScores(await (await fetch('/api/stats/' + S.mode)).json()); } catch (e) {}
+  }
+  async function reportResult(result) {
     try {
-      await fetch('/api/scores/' + S.game, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, score: Math.floor(S.score) }) });
+      const r = await fetch('/api/stats/' + S.mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ result }) });
+      setScores(await r.json());
     } catch (e) {}
-    overModal.hide(); await loadScores(); goToMenu();
-  };
-  $('againBtn').onclick = () => { overModal.hide(); startGame(S.game); };
-  $('pauseBtn').onclick = togglePause;
-  $('quitBtn').onclick = goToMenu;
-
-  /* ---------- Hub UI ---------- */
-  let activeTab = 'dodger';
-  function renderCards() {
-    const wrap = $('cards'); wrap.innerHTML = '';
-    Object.entries(GAMES).forEach(([id, g]) => {
-      const col = document.createElement('div'); col.className = 'col-md-4';
-      col.innerHTML = `
-        <div class="game-card" style="--accent:${g.color}">
-          <i class="bi ${g.icon} g-icon"></i>
-          <h4>${g.name}</h4>
-          <p>${g.desc}</p>
-          <small class="ctrl"><i class="bi bi-controller"></i> ${g.ctrl}</small>
-          <div class="top mt-2">Your best: <b>${getBest(id)}</b></div>
-          <button class="btn btn-glow w-100 mt-3">Play <i class="bi bi-play-fill"></i></button>
-        </div>`;
-      const card = col.firstElementChild;
-      card.querySelector('button').onclick = () => startGame(id);
-      card.addEventListener('mousemove', e => {
-        const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-        card.style.transform = `rotateX(${((y / r.height) - .5) * -16}deg) rotateY(${((x / r.width) - .5) * 16}deg) scale(1.03)`;
-        card.style.setProperty('--mx', x + 'px'); card.style.setProperty('--my', y + 'px');
-      });
-      card.addEventListener('mouseleave', () => card.style.transform = '');
-      wrap.appendChild(col);
-    });
   }
 
-  function renderTabs() {
-    const t = $('tabs'); t.innerHTML = '';
-    Object.entries(GAMES).forEach(([id, g]) => {
-      const b = document.createElement('button');
-      b.className = 'tab-btn' + (id === activeTab ? ' active' : ''); b.textContent = g.name;
-      b.onclick = () => { activeTab = id; renderTabs(); renderBoard(); };
-      t.appendChild(b);
-    });
+  function checkWinner(b) {
+    for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { w: b[l[0]], line: l };
+    return null;
   }
-  function renderBoard() {
-    const el = $('board'); el.innerHTML = '';
-    const list = boardData[activeTab] || [];
-    if (!list.length) { el.innerHTML = '<div class="text-secondary">No scores yet. Be the first!</div>'; return; }
-    list.forEach((s, i) => {
-      const row = document.createElement('div'); row.className = 'lb-row'; row.style.animationDelay = (i * .07) + 's';
-      const left = document.createElement('span');
-      const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = '#' + (i + 1);
-      left.appendChild(rank); left.appendChild(document.createTextNode(s.name));
-      const right = document.createElement('strong'); right.textContent = s.score;
-      row.appendChild(left); row.appendChild(right); el.appendChild(row);
-    });
+
+  let spin = Math.PI * 2;   // board spin animation (decays to 0)
+
+  function newGame() {
+    S.gid++;
+    S.pieces.forEach(p => { if (p) boardGroup.remove(p); });
+    S.pieces = Array(9).fill(null); S.board = Array(9).fill('');
+    if (S.line) { boardGroup.remove(S.line); S.line.geometry.dispose(); S.line.material.dispose(); S.line = null; }
+    cells.forEach(c => { c.userData.win = false; c.material.emissive.setHex(0x2a1a7a); });
+    S.turn = 'X'; S.over = false; S.busy = false; S.hover = -1;
+    $('banner').classList.add('d-none');
+    spin = Math.PI * 2; beep(300, .15, 'sine'); setTimeout(() => beep(450, .15, 'sine'), 120);
+    setLabels(); setStatus();
   }
-  async function loadScores() {
-    try { boardData = await (await fetch('/api/scores')).json(); } catch (e) { boardData = {}; }
-    renderBoard();
+
+  function placePiece(i, sym) {
+    S.board[i] = sym;
+    const p = makePiece(sym, (sym === 'X' ? matX : matO).clone());
+    const c = cells[i].position;
+    p.position.set(c.x, c.y, 4.6); p.scale.setScalar(.001);
+    p.userData = { sym, t: 0, idx: i, win: false, landed: false };
+    boardGroup.add(p); S.pieces[i] = p;
+    beep(sym === 'X' ? 520 : 380, .1, 'triangle');
+  }
+
+  function applyMove(i) {
+    const sym = S.turn;
+    placePiece(i, sym);
+    const res = checkWinner(S.board);
+    if (res) return finish(res.w, res.line);
+    if (S.board.every(Boolean)) return finish('draw');
+    S.turn = sym === 'X' ? 'O' : 'X';
+    setStatus();
+    if (S.mode !== 'pvp' && S.turn === 'O') aiTurn();
+  }
+
+  function humanMove(i) {
+    if (i < 0 || !canPlay() || S.board[i]) return;
+    applyMove(i);
+  }
+
+  async function aiTurn() {
+    const gid = S.gid;
+    S.busy = true; setStatus();
+    let move = -1;
+    const wait = new Promise(r => setTimeout(r, 650));
+    try {
+      const [res] = await Promise.all([
+        fetch('/api/ai-move', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ board: S.board, difficulty: S.mode }) }).then(r => r.json()), wait]);
+      move = res.move;
+    } catch (e) { await wait; }
+    if (gid !== S.gid) return;
+    if (typeof move !== 'number' || move < 0 || move > 8 || S.board[move]) {
+      const free = S.board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      move = free[Math.floor(Math.random() * free.length)];
+    }
+    S.busy = false;
+    applyMove(move);
+  }
+
+  function drawLine(line) {
+    const a = cells[line[0]].position, b = cells[line[2]].position;
+    const dir = new THREE.Vector3().subVectors(b, a), len = dir.length() + 3;
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(.5); mid.z = 1.4;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 1, 16), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    m.position.copy(mid);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    m.scale.y = .001; m.userData = { len, t: 0 };
+    boardGroup.add(m); S.line = m;
+  }
+
+  function finish(result, line) {
+    S.over = true; S.hover = -1;
+    const gid = S.gid;
+    reportResult(result);
+    const banner = $('banner');
+    const show = text => { banner.textContent = text; banner.classList.remove('d-none'); banner.style.animation = 'none'; void banner.offsetWidth; banner.style.animation = ''; };
+
+    setTimeout(() => {
+      if (gid !== S.gid) return;
+      if (result === 'draw') {
+        $('status').textContent = 'Game drawn'; $('status').className = 'status-pill';
+        show("It's a Draw!"); S.shake = .5; beep(200, .3, 'sawtooth', .06);
+        cells.forEach(c => c.material.emissive.setHex(0x444466));
+        return;
+      }
+      line.forEach(i => { cells[i].userData.win = true; if (S.pieces[i]) S.pieces[i].userData.win = true; });
+      drawLine(line);
+      const humanWon = S.mode === 'pvp' || result === 'X';
+      const label = S.mode === 'pvp' ? `Player ${result} Wins!` : (result === 'X' ? 'You Win!' : 'AI Wins!');
+      $('status').textContent = label; $('status').className = 'status-pill ' + (result === 'X' ? 'tx' : 'to');
+      show(label);
+      if (humanWon) {
+        spawnParticles(new THREE.Vector3(0, -2, 4), [0xffe066, 0x22d3ee, 0xf472b6, 0x22c55e, 0x7c3aed], 140, 9, 3.2, true);
+        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .07), i * 130));
+      } else {
+        const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+        S.shake = .6; [330, 262, 196].forEach((fr, i) => setTimeout(() => beep(fr, .25, 'sawtooth', .06), i * 160));
+      }
+    }, 550);
   }
 
   /* ---------- Input ---------- */
-  function pointerMove(x, y) {
-    mouseX = x / innerWidth * 2 - 1; mouseY = y / innerHeight * 2 - 1;
-    if (S.mode === 'play' && S.game !== 'blitz' && !S.paused) S.tx = mouseX * S.range;
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+  let mx = 0, my = 0;
+  function pick(e) {
+    mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(mv, camera);
+    const h = ray.intersectObjects(cells, false)[0];
+    return h ? h.object.userData.idx : -1;
   }
-  addEventListener('mousemove', e => pointerMove(e.clientX, e.clientY));
-  addEventListener('touchstart', e => pointerMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  addEventListener('touchmove', e => pointerMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
-    keys[k] = true;
-    if (S.mode === 'play' && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
-    if (k === 'p' || k === 'escape') togglePause();
+  addEventListener('pointermove', e => {
+    mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
+    S.hover = e.target === canvas ? pick(e) : -1;
+    canvas.style.cursor = (S.hover >= 0 && !S.board[S.hover] && canPlay()) ? 'pointer' : 'default';
   });
-  addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'play' && !S.paused && !S.over) togglePause(); });
-  addEventListener('resize', () => {
-    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight); calcRange();
+  canvas.addEventListener('pointerdown', e => {
+    const i = pick(e);
+    S.hover = i;
+    humanMove(i);
+  });
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r') newGame(); });
+
+  $('newBtn').onclick = newGame;
+  document.querySelectorAll('#modes .mode-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#modes .mode-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      S.mode = b.dataset.mode;
+      newGame(); loadStats();
+    };
   });
 
   /* ---------- Main loop ---------- */
   const clock = new THREE.Clock();
+  let introT = 0, curY = 0;
+  const tmp = new THREE.Vector3();
+
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-    menuScene.userData.stars.rotation.y += dt * .01;
-    gameScene.userData.stars.rotation.z += dt * .01;
 
-    if (S.mode === 'menu') {
-      shapes.forEach(m => {
-        m.rotation.x += m.userData.rx * dt; m.rotation.y += m.userData.ry * dt;
-        m.position.y = m.userData.base + Math.sin(t + m.userData.fy * 3) * .8;
-      });
-      camTarget.set(mouseX * 2, -mouseY * 1.5, 14); lookTarget.set(0, 0, 0);
-    } else if (!S.paused && !S.over) {
-      S.elapsed += dt;
-      ({ dodger: updDodger, catcher: updCatcher, blitz: updBlitz })[S.game](dt);
-      updateHud();
-    }
-    if (S.mode === 'play') updParticles(dt);
+    stars.rotation.y += dt * .01;
+    bgShapes.forEach(m => {
+      m.rotation.x += m.userData.rx * dt; m.rotation.y += m.userData.ry * dt;
+      m.position.y = m.userData.base + Math.sin(t + m.userData.f) * .9;
+    });
 
-    camera.position.lerp(camTarget, 1 - Math.exp(-dt * 3));
-    look.lerp(lookTarget, 1 - Math.exp(-dt * 4));
-    camera.lookAt(look);
-    if (S.shake > 0) {
-      camera.position.x += (Math.random() - .5) * S.shake;
-      camera.position.y += (Math.random() - .5) * S.shake;
-      S.shake = Math.max(0, S.shake - dt * 2);
+    // Board tilt, spin, float, intro, shake
+    const k = Math.min(1, dt * 4);
+    boardGroup.rotation.x += ((-.45 + my * .18) - boardGroup.rotation.x) * k;
+    curY += (mx * .4 - curY) * k;
+    spin += (0 - spin) * (1 - Math.exp(-dt * 3.5));
+    boardGroup.rotation.y = curY + spin;
+    boardGroup.position.y = -.2 + Math.sin(t * 1.2) * .12;
+    if (introT < 1) { introT = Math.min(1, introT + dt * .9); boardGroup.scale.setScalar(Math.max(easeOutBack(introT), .001)); }
+    if (S.shake > 0) { boardGroup.position.x = (Math.random() - .5) * S.shake; S.shake = Math.max(0, S.shake - dt * 1.8); }
+    else boardGroup.position.x = 0;
+
+    // Cells: hover lift & glow, win pulse
+    cells.forEach(c => {
+      const u = c.userData, hov = (c.userData.idx === S.hover && !S.board[u.idx] && canPlay());
+      u.lift += ((hov ? .35 : 0) - u.lift) * Math.min(1, dt * 12);
+      c.position.z = u.lift;
+      if (u.win) { c.material.emissive.setHex(0xb7791f); u.glow = .6 + Math.sin(t * 6) * .3; }
+      else u.glow += ((hov ? .8 : .25) - u.glow) * Math.min(1, dt * 10);
+      c.material.emissiveIntensity = u.glow;
+    });
+
+    // Ghost preview
+    const hv = S.hover >= 0 && !S.board[S.hover] && canPlay();
+    ['X', 'O'].forEach(s => {
+      const g = ghosts[s];
+      g.visible = hv && S.turn === s;
+      if (g.visible) { const c = cells[S.hover].position; g.position.set(c.x, c.y, 1.1 + Math.sin(t * 4) * .1); g.rotation.y += dt * 1.5; }
+    });
+
+    // Pieces
+    S.pieces.forEach(p => {
+      if (!p) return;
+      const u = p.userData;
+      if (u.t < 1) {
+        u.t = Math.min(1, u.t + dt * 1.8);
+        p.scale.setScalar(Math.max(easeOutBack(u.t), .001));
+        p.position.z = .6 + (1 - u.t) * 4; p.rotation.z = (1 - u.t) * Math.PI;
+        if (u.t >= 1 && !u.landed) {
+          u.landed = true; S.shake = Math.max(S.shake, .12);
+          p.getWorldPosition(tmp);
+          spawnParticles(tmp, [u.sym === 'X' ? 0x22d3ee : 0xf472b6, 0xffffff], 16, 4, .8, false);
+        }
+      } else if (u.win) {
+        p.rotation.y += dt * 3; p.scale.setScalar(1 + .15 * Math.sin(t * 6)); p.position.z = .85 + Math.sin(t * 5) * .15;
+      } else p.position.z = .6 + Math.sin(t * 2 + u.idx) * .05;
+    });
+
+    // Win line growth
+    if (S.line && S.line.userData.t < 1) {
+      const u = S.line.userData;
+      u.t = Math.min(1, u.t + dt * 2);
+      S.line.scale.y = Math.max(.001, easeOutCubic(u.t)) * u.len;
     }
-    renderer.render(S.mode === 'menu' ? menuScene : gameScene, camera);
+
+    updParticles(dt);
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
   }
 
-  renderCards(); renderTabs(); loadScores(); loop();
+  setLabels(); setStatus(); loadStats(); loop();
 })();
 </script>
 </body>
