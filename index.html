@@ -1,0 +1,238 @@
+<!-- templates/index.html  (Flask expects the folder name "templates") -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Memory Game</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root{--c1:#7c3aed;--c2:#06b6d4;--dark:#0b1020}
+  body{
+    background:radial-gradient(circle at 15% 20%,#2a1a5e 0,transparent 45%),
+               radial-gradient(circle at 85% 80%,#0b3c5d 0,transparent 45%),var(--dark);
+    color:#e8ecff;min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden
+  }
+  .orb{position:fixed;border-radius:50%;filter:blur(3px);opacity:.35;animation:float 9s ease-in-out infinite;z-index:0}
+  .o1{width:110px;height:110px;background:linear-gradient(45deg,var(--c1),#f472b6);top:10%;left:5%}
+  .o2{width:70px;height:70px;background:linear-gradient(45deg,var(--c2),#22c55e);bottom:12%;left:12%;animation-delay:2s}
+  .o3{width:140px;height:140px;background:linear-gradient(45deg,#f59e0b,var(--c1));top:18%;right:6%;animation-delay:1s}
+  @keyframes float{50%{transform:translateY(-40px) rotate(180deg)}}
+  .container{position:relative;z-index:2}
+
+  .grad-text{background:linear-gradient(90deg,var(--c1),var(--c2),#f472b6,var(--c1));background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+  @keyframes shine{to{background-position:300% 0}}
+  h1{font-weight:800}
+
+  /* HUD */
+  .hud{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+  .pill{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);
+    padding:8px 20px;border-radius:50px;font-weight:600;min-width:120px;text-align:center}
+  .pill i{color:var(--c2);margin-right:6px}
+  .pill.pop{animation:pop .3s}
+  @keyframes pop{50%{transform:scale(1.2)}}
+
+  .btn-glow{background:linear-gradient(90deg,var(--c1),var(--c2));border:0;color:#fff;font-weight:600;
+    box-shadow:0 8px 26px rgba(124,58,237,.45);transition:.3s}
+  .btn-glow:hover{transform:translateY(-3px) scale(1.05);color:#fff;box-shadow:0 14px 34px rgba(6,182,212,.5)}
+  .form-select{background-color:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);width:auto}
+  .form-select option{color:#000}
+
+  /* BOARD */
+  .board-wrap{perspective:1400px}
+  .board{display:grid;gap:14px;max-width:640px;margin:auto;transform-style:preserve-3d;
+    transform:rotateX(8deg);transition:transform .2s ease-out}
+  .board.cols-4{grid-template-columns:repeat(4,1fr)}
+  .board.cols-5{grid-template-columns:repeat(5,1fr)}
+  .board.cols-6{grid-template-columns:repeat(6,1fr)}
+
+  .card-3d{aspect-ratio:1;perspective:800px;cursor:pointer;animation:deal .6s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes deal{from{opacity:0;transform:translateY(-120px) rotateZ(-25deg) scale(.5)}to{opacity:1;transform:none}}
+  .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.2,.2,1)}
+  .card-3d:hover:not(.flipped):not(.matched) .inner{transform:rotateY(18deg) rotateX(-10deg) translateZ(14px)}
+  .card-3d.flipped .inner,.card-3d.matched .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .front{background:linear-gradient(135deg,var(--c1),#4c1d95);font-size:1.8rem;color:rgba(255,255,255,.85);border:2px solid rgba(255,255,255,.2)}
+  .front::after{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.25);border-radius:12px}
+  .back{background:linear-gradient(135deg,#fff,#dbeafe);transform:rotateY(180deg);font-size:clamp(1.6rem,5vw,2.6rem);border:2px solid #93c5fd}
+  .card-3d.matched .back{background:linear-gradient(135deg,#bbf7d0,#86efac);border-color:#22c55e;animation:matched .8s}
+  @keyframes matched{0%{transform:rotateY(180deg) scale(1)}40%{transform:rotateY(180deg) scale(1.25) rotateZ(8deg)}100%{transform:rotateY(180deg) scale(1)}}
+  .card-3d.wrong .inner{animation:shake .5s}
+  @keyframes shake{20%{transform:rotateY(180deg) translateX(-8px)}60%{transform:rotateY(180deg) translateX(8px)}}
+
+  /* Leaderboard */
+  .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;backdrop-filter:blur(8px)}
+  .modal-content{background:#131a33;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:20px;
+    animation:zoom .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes zoom{from{opacity:0;transform:perspective(800px) rotateX(-40deg) scale(.7)}to{opacity:1;transform:none}}
+  .form-control{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff}
+  .form-control:focus{background:rgba(255,255,255,.12);color:#fff;border-color:var(--c2);box-shadow:0 0 0 .2rem rgba(6,182,212,.25)}
+  .trophy{font-size:4.5rem;color:#ffc531;display:inline-block;animation:bounce 1.8s ease-in-out infinite}
+  @keyframes bounce{50%{transform:translateY(-12px) rotate(-8deg)}}
+
+  /* confetti */
+  .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:3000;animation:fall linear forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+
+<div class="container py-4">
+  <div class="text-center mb-3">
+    <h1 class="display-5"><i class="bi bi-grid-3x3-gap-fill"></i> <span class="grad-text">Memory Game</span></h1>
+    <p class="text-secondary mb-3">Flip the cards and find all the matching pairs!</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+      <select id="level" class="form-select">
+        <option value="6">Easy (6 pairs)</option>
+        <option value="8" selected>Medium (8 pairs)</option>
+        <option value="10">Hard (10 pairs)</option>
+      </select>
+      <button class="btn btn-glow px-4 rounded-pill" id="newBtn"><i class="bi bi-arrow-repeat"></i> New Game</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="pill"><i class="bi bi-hand-index-thumb-fill"></i>Moves: <span id="moves">0</span></div>
+    <div class="pill"><i class="bi bi-stopwatch-fill"></i>Time: <span id="time">0</span>s</div>
+    <div class="pill"><i class="bi bi-check2-circle"></i>Pairs: <span id="pairs">0</span>/<span id="total">0</span></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-9">
+      <div class="board-wrap"><div class="board" id="board"></div></div>
+    </div>
+    <div class="col-lg-3">
+      <div class="panel">
+        <h5 class="fw-bold"><i class="bi bi-trophy-fill text-warning"></i> Top Scores</h5>
+        <ol class="ps-3 mb-0" id="scores"><li class="text-secondary list-unstyled">No scores yet</li></ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal fade" id="winModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center p-3">
+      <div class="modal-body">
+        <i class="bi bi-trophy-fill trophy"></i>
+        <h3 class="fw-bold mt-2">You Won!</h3>
+        <p class="mb-3">Moves: <strong id="wMoves"></strong> &nbsp;|&nbsp; Time: <strong id="wTime"></strong>s</p>
+        <input class="form-control mb-3" id="pname" placeholder="Your name" maxlength="15">
+        <button class="btn btn-glow rounded-pill px-4" id="saveBtn">Save Score</button>
+        <button class="btn btn-outline-light rounded-pill px-4 ms-2" data-bs-dismiss="modal" id="againBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const board = $('board');
+  let first = null, lock = false, moves = 0, matched = 0, pairs = 8, seconds = 0, timer = null, started = false;
+  const winModal = new bootstrap.Modal($('winModal'));
+
+  function pop(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+  async function newGame() {
+    clearInterval(timer);
+    first = null; lock = false; moves = 0; matched = 0; seconds = 0; started = false;
+    $('moves').textContent = 0; $('time').textContent = 0; $('pairs').textContent = 0;
+
+    const res = await fetch('/api/new?pairs=' + $('level').value);
+    const data = await res.json();
+    pairs = data.pairs; $('total').textContent = pairs;
+
+    const cols = data.deck.length <= 12 ? 4 : data.deck.length <= 16 ? 4 : 5;
+    board.className = 'board cols-' + cols;
+    board.innerHTML = '';
+    data.deck.forEach((emoji, i) => {
+      const c = document.createElement('div');
+      c.className = 'card-3d';
+      c.style.animationDelay = (i * 0.05) + 's';
+      c.dataset.v = emoji;
+      c.innerHTML = `<div class="inner"><div class="face front"><i class="bi bi-question-lg"></i></div><div class="face back">${emoji}</div></div>`;
+      c.onclick = () => flip(c);
+      board.appendChild(c);
+    });
+    loadScores();
+  }
+
+  function flip(card) {
+    if (lock || card === first || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    if (!started) { started = true; timer = setInterval(() => { seconds++; $('time').textContent = seconds; }, 1000); }
+    card.classList.add('flipped');
+    if (!first) { first = card; return; }
+
+    moves++; $('moves').textContent = moves; pop($('moves').parentElement);
+    const a = first, b = card; first = null; lock = true;
+
+    if (a.dataset.v === b.dataset.v) {
+      setTimeout(() => {
+        a.classList.replace('flipped', 'matched'); b.classList.replace('flipped', 'matched');
+        matched++; $('pairs').textContent = matched; pop($('pairs').parentElement);
+        lock = false;
+        if (matched === pairs) win();
+      }, 500);
+    } else {
+      setTimeout(() => { a.classList.add('wrong'); b.classList.add('wrong'); }, 450);
+      setTimeout(() => {
+        a.classList.remove('flipped', 'wrong'); b.classList.remove('flipped', 'wrong'); lock = false;
+      }, 1000);
+    }
+  }
+
+  function win() {
+    clearInterval(timer);
+    $('wMoves').textContent = moves; $('wTime').textContent = seconds;
+    setTimeout(() => { winModal.show(); confetti(); }, 600);
+  }
+
+  function confetti() {
+    const colors = ['#7c3aed','#06b6d4','#f472b6','#f59e0b','#22c55e'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      c.style.animationDelay = Math.random() * .6 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5500);
+    }
+  }
+
+  async function loadScores() {
+    const res = await fetch('/api/scores?pairs=' + $('level').value);
+    const list = await res.json();
+    $('scores').innerHTML = list.length
+      ? list.map(s => `<li class="mb-1"><strong>${s.name.replace(/</g,'&lt;')}</strong> - ${s.moves} moves, ${s.time}s</li>`).join('')
+      : '<li class="text-secondary list-unstyled">No scores yet</li>';
+  }
+
+  $('saveBtn').onclick = async () => {
+    await fetch('/api/score', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ name: $('pname').value.trim() || 'Player', pairs, moves, time: seconds })
+    });
+    winModal.hide(); newGame();
+  };
+  $('againBtn').onclick = newGame;
+  $('newBtn').onclick = newGame;
+  $('level').onchange = newGame;
+
+  // 3D board tilt following the mouse
+  document.addEventListener('mousemove', e => {
+    const x = (e.clientX / innerWidth - .5) * 10, y = (e.clientY / innerHeight - .5) * -8;
+    board.style.transform = `rotateX(${8 + y}deg) rotateY(${x}deg)`;
+  });
+
+  newGame();
+</script>
+</body>
+</html>
